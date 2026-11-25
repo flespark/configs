@@ -4,7 +4,7 @@
 
 # font-family repeats build a fallback stack: first entry wins per glyph.
 # Latin + Nerd Font icons: patched JetBrains Mono. CJK: Sarasa Term SC —
-# Iosevka-tuned 思源黑体 with 1:2 terminal grid metrics; Term variant
+# Iosevka-tuned Source Han Sans with 1:2 terminal grid metrics; the Term variant
 # narrows quotes/punctuation for terminal use. Explicit CJK fallback
 # beats ghostty's default system fallback (e.g. PingFang, not grid-tuned).
 # Fonts install per platform: darwin via the font-jetbrains-mono-nerd-font

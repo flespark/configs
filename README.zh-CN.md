@@ -1,0 +1,83 @@
+# configs
+
+个人开发配置同步仓库：一份配置，三个平台（macOS / Linux / Windows），
+由各平台的 setup 脚本统一落地。
+
+[English](README.md) | [中文](README.zh-CN.md)
+
+## 目录结构
+
+```text
+common/           跨平台共享配置
+  .vimrc          vim 配置；插件由 vim-plug 管理
+  .vim/           配色、vim-plug autoload、undo/swap/backup 目录
+  .nvimrc         neovim 加载器：经 runtimepath/packpath 复用 ~/.vimrc，
+                  安装为 ~/.config/nvim/init.vim
+  .tmux.conf      tmux 配置；插件由 tpm 管理；会话持久化靠
+                  resurrect/continuum（.tmux/tmuxp 已评估并放弃：
+                  前者与现有键位冲突大，后者解决的问题 resurrect
+                  已覆盖）
+  .starship.toml  shell 提示行（tokyo-night 配色）：HH:MM 时间前置，
+                  其后 ssh/目录/git/退出码/root；无 starship 时回退纯色 PS1
+  ghostty/config  终端字体栈：JetBrainsMono Nerd Font Mono +
+                  Sarasa Term SC（中文）回退
+  .gitconfig .gitignore .gitattributes .git-templates/  共享 git 配置
+  .editorconfig .gdbinit .ideavimrc .ssh/config
+darwin/           macOS：zsh 配置、brew formula/cask 列表、setup.zsh
+linux/            Linux：bash 配置、apt 镜像源、软件包列表、setup.sh
+windows/          Windows：scoop + WSL 安装脚本、pwsh profile、
+                  Windows Terminal 配置
+```
+
+## 工作方式
+
+- **不使用 submodule。** vim/tmux 插件在各自配置文件里声明、由插件
+  管理器安装：vim 走 `vim-plug`（`.vimrc` 的 Plug 列表，setup 脚本
+  还会跑 headless `:PlugInstall`），tmux 走 `tpm`（`@plugin` 声明，
+  setup 脚本克隆 tpm，会话内按 `prefix + I` 拉取其余插件）。
+  `git submodule update --init` 已成为历史。
+- **Neovim 复用 Vim 配置。** `~/.config/nvim/init.vim` 软链到
+  `common/.nvimrc`，它把 `~/.vim` 加进 `runtimepath`/`packpath` 后
+  source `~/.vimrc`——两个编辑器共用一份配置。
+- **三端同一提示行。** bash、zsh、PowerShell 都 init starship，读
+  同一份 `~/.config/starship.toml`（软链自 `common/.starship.toml`）。
+  字体按平台供给：macOS 走 brew cask，Windows 走 scoop nerd-fonts
+  bucket，Linux 按用户下载到 `~/.local/share/fonts`。
+- **软件包列表还原整机环境。** `darwin/brew.pkglist` + `brew.casklist`、
+  `linux/apt.pkglist`、`windows/windows-setup.ps1` 内置的 scoop 列表
+  记录了需要安装的内容。
+- **tldr 页面**由 Linux setup 克隆到 `~/source/tldr`
+  （`linux/.tldrrc` 把 `tldr-py` 指向该目录）。
+
+## 安装
+
+```zsh
+# macOS (zsh)
+git clone <this-repo> && cd configs && zsh darwin/setup.zsh
+```
+
+```bash
+# Linux (bash，以 root 或具备 apt 权限的用户运行)
+bash linux/setup.sh
+```
+
+```powershell
+# Windows (PowerShell，scoop + WSL 需要管理员)
+windows/windows-setup.ps1
+```
+
+三个脚本遵循同一优先级：编辑器与插件先行，字体/终端次之，提示行
+配置最后。配置以绝对路径软链回仓库，改仓库文件即时生效；重复运行
+setup 会跳过或询问已存在的链接，不会静默覆盖。
+
+注意：
+
+- 全新 macOS 机器首次 `infect` 时 brew（连同 neovim）在最后一步才
+  装好，需要再跑一次让 headless `:PlugInstall` 生效。
+- Linux 的字体和 ghostty 来自上游 release 与社区包（发行版仓库缺失
+  时的补充）；下载源不可达时脚本打印警告并继续。
+
+## TODO
+
+- [ ] pwsh 安装流程打磨；setup 脚本端到端测试
+- [ ] WSL 支持（WSL 段落内补 tpm/tldr 引导）

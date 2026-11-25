@@ -1,53 +1,36 @@
 #!/bin/bash
 
-##############################
-# TODO LIST:
-# bash config reentry defence
-# switch tmux system to .tmux or tmuxp
-#############################
 set -e
 
 read_bool() {
-    if (($# == 1)); then
-        read -p "$1 [Y/n] >"
-        if [[ "$REPLY" =~ [Yy] ]]; then
-            return 0
-        else
-            return 1
-        fi
-
-        echo "internal error: bad useage of ${FUNCNAME[0]}" >&2
+    if (($# != 1)); then
+        echo "internal error: bad usage of ${FUNCNAME[0]}" >&2
+        return 1
     fi
-}
-
-# $1 src
-# $2 merge dst
-overlap_check() {
-    local ldst lsame
-    if (( $# == 2 )) && [ -f "$1" ] && [ -f "$1" ]; then
-        ldst=$(wc -l "$2")
-        lsame=$(diff -w --new-line-format="" --unchanged-line-format="" \
-            <(sort -b "$1") <(sort -b "$2") | wc -l)
-        if (( ((lsame * 100 / ldst)) < 70 )); then
-            return 0
-        else
-            return 1
-        fi
-    fi
-
-    echo "Error, $1 or $2 not regular file" >&2
-    return 1;
+    read -r -p "$1 [Y/n] >"
+    [[ "$REPLY" =~ [Yy] ]]
 }
 
 
 bash_setup() {
-    if [ -f $HOME/.bashrc ]; then
-        echo "$HOME/.bashrc not exist, new created"
+    # re-entry defence: the repo block merges exactly once and never
+    # clobbers local content without asking.
+    local sentinel
+    sentinel=$(sed -n '1p' linux/.bashrc)
+    if grep -qF "$sentinel" "$HOME/.bashrc" 2>/dev/null; then
+        echo "$HOME/.bashrc already carries the repo block, skip."
+        return 0
+    fi
+    if [ ! -f "$HOME/.bashrc" ]; then
         cat /etc/skel/.bashrc linux/.bashrc > "$HOME/.bashrc"
-    elif overlap_check ".bashrc" "$HOME/.bahrc"; then
-        cat $HOME/.bashrc linux/.bashrc > "$HOME/.bashrc"
+    elif cmp -s /etc/skel/.bashrc "$HOME/.bashrc"; then
+        # pristine skeleton: append the repo block
+        cat linux/.bashrc >> "$HOME/.bashrc"
+    elif read_bool "$HOME/.bashrc has local content, append the repo block?"; then
+        printf '\n' >> "$HOME/.bashrc"
+        cat linux/.bashrc >> "$HOME/.bashrc"
     else
-        echo "$HOME/.bashrc seems have merged the content of .bashrc, skip."
+        echo "$HOME/.bashrc left untouched."
         return 0
     fi
     for bash_file in linux/.inputrc linux/.bash_*; do
@@ -58,6 +41,7 @@ bash_setup() {
             ln -srL "$bash_file" "$HOME/"
         fi
     done
+    # shellcheck disable=SC1090
     . ~/.bashrc
 }
 
@@ -110,12 +94,12 @@ git_setup() {
         return 1
     fi
     local git_user, git_mail
-    if [ -f $HOME/.gitconfig ]; then
+    if [ -f "$HOME/.gitconfig" ]; then
         if read_bool "$HOME/.gitconfig exist, overwrite it?"; then
             git_user=$(git config user.name)
             git_mail=$(git config user.mail)
             for git_dir in .gitconfig  .git_*; do
-                ln -srfL $git_dir $HOME/
+                ln -srfL "$git_dir" "$HOME"/
             done
             git config -g user.name "$git_user" >/dev/null
             git config -g user.mail "$git_mail" >/dev/null
@@ -124,7 +108,7 @@ git_setup() {
         fi
     else
         for git_dir in common/.gitconfig  common/.gitignore common/.git_*; do
-            ln -srL $git_dir $HOME/
+            ln -srL "$git_dir" "$HOME"/
         done
     fi
 }
@@ -137,7 +121,7 @@ editorconfig_setup() {
 }
 
 tmux_setup() {
-    ln -srfL common/.tmux.conf $HOME/
+    ln -srfL common/.tmux.conf "$HOME"/
     # bootstrap tpm, the tmux plugin manager: it installs/serves the
     # plugins declared in .tmux.conf (prefix + I inside tmux).
     mkdir -p "$HOME/.tmux/plugins"
@@ -250,8 +234,8 @@ command_install() {
     case $distro in
         debian|ubuntu)
             apt-get update
-            while read pkg; do
-                apt install -y $pkg
+            while read -r pkg; do
+                apt install -y "$pkg"
             done < linux/apt.pkglist
             # starship is not packaged for apt; use the official installer
             curl -fsSL https://starship.rs/install.sh | sh -s -- -y
@@ -259,16 +243,15 @@ command_install() {
         arch)
             pacman -Syu
             pacman --noconfirm -S starship
-            while read pkg; do
-                pacman --noconfirm -S $pkg
+            while read -r pkg; do
+                pacman --noconfirm -S "$pkg"
             done < pacman.pkglist
             ;;
     esac
 }
 
 infect() {
-    pushd $(git rev-parse --show-toplevel)
-    echo $(dirname "${BASH_SOURCE[0]}")
+    pushd "$(git rev-parse --show-toplevel)"
     command_install
     bash_setup
     tmux_setup
