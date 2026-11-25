@@ -11,3 +11,6 @@ clangd
 shellcheck
 tldr-py
 cppman
+fontconfig
+p7zip-full
+unzip

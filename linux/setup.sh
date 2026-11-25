@@ -156,6 +156,59 @@ tldr_setup() {
     git clone --depth 1 https://github.com/tldr-pages/tldr.git "$HOME/source/tldr"
 }
 
+ghostty_install() {
+    # ghostty ships no official Linux binaries: distro package where
+    # available, else the community .deb the official docs recommend
+    # (https://ghostty.org/docs/install/binary).
+    local distro
+    distro=$(sed -n 's/^ID=\([a-z]\+\)/\1/p' /etc/os-release)
+    case $distro in
+        debian|ubuntu)
+            type -P ghostty >/dev/null && return 0
+            if ! apt install -y ghostty 2>/dev/null; then
+                # community build (mkasberg/ghostty-ubuntu); carries the
+                # risks the official docs note for community binaries
+                /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)" || \
+                    echo "warn: ghostty install failed; see https://ghostty.org/docs/install/binary"
+            fi
+            ;;
+        arch)
+            type -P ghostty >/dev/null && return 0
+            pacman --noconfirm -S ghostty
+            ;;
+    esac
+}
+
+fonts_setup() {
+    # terminal fonts the ghostty config expects: patched JetBrainsMono
+    # (nerd icons) + Sarasa Term SC (CJK, terminal-tuned 1:2 grid).
+    # Neither is packaged for apt; install per-user under ~/.local/share.
+    local fontdir="$HOME/.local/share/fonts"
+    local url
+    mkdir -p "$fontdir"
+    if ! fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd Font Mono"; then
+        curl -fsSL -o /tmp/jetbrainsmono-nf.zip \
+            https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
+        unzip -o -j /tmp/jetbrainsmono-nf.zip "*JetBrainsMonoNerdFontMono-*.ttf" -d "$fontdir"
+        rm -f /tmp/jetbrainsmono-nf.zip
+    fi
+    if ! fc-list 2>/dev/null | grep -qi "Sarasa Term SC"; then
+        # release asset names carry the version; resolve via the GitHub API.
+        # SarasaTermSC ships only as .7z (~66MB, Term SC alone).
+        url=$(curl -fsSL https://api.github.com/repos/be5invis/Sarasa-Gothic/releases/latest \
+            | sed -n 's/.*"browser_download_url": *"\([^"]*SarasaTermSC-TTF-[0-9.]*\.7z\)".*/\1/p' \
+            | head -1)
+        if [ -n "$url" ] && command -v 7z >/dev/null; then
+            curl -fsSL -o /tmp/sarasa-term-sc.7z "$url"
+            7z x -y -o"$fontdir" /tmp/sarasa-term-sc.7z "*.ttf"
+            rm -f /tmp/sarasa-term-sc.7z
+        else
+            echo "warn: Sarasa Term SC needs 7z (p7zip) and network; skipping"
+        fi
+    fi
+    fc-cache -f >/dev/null 2>&1 || echo "warn: fc-cache unavailable; relogin to pick up fonts"
+}
+
 starship_setup() {
     # starship reads ~/.config/starship.toml by default
     mkdir -p "$HOME/.config"
@@ -165,6 +218,17 @@ starship_setup() {
         fi
     else
         ln -srL common/.starship.toml "$HOME/.config/starship.toml"
+    fi
+}
+
+ghostty_setup() {
+    mkdir -p "$HOME/.config/ghostty"
+    if [ -e "$HOME/.config/ghostty/config" ] || [ -L "$HOME/.config/ghostty/config" ]; then
+        if read_bool "$HOME/.config/ghostty/config exist, overwrite it?"; then
+            ln -srLf common/ghostty/config "$HOME/.config/ghostty/config"
+        fi
+    else
+        ln -srL common/ghostty/config "$HOME/.config/ghostty/config"
     fi
 }
 
@@ -212,8 +276,11 @@ infect() {
     git_setup
     vim_setup
     nvim_setup
-    starship_setup
     plug_install
+    fonts_setup
+    ghostty_install
+    ghostty_setup
+    starship_setup
     popd
 }
 

@@ -38,6 +38,12 @@ sudo Copy-Item common\.nvimrc "$nvimConf\init.vim" -Force
 # Initialize vim-plug plugins (all formerly submodule-managed)
 nvim --headless +PlugInstall +qa
 
+# ghostty reads $HOME\.config\ghostty\config on every platform
+if (!(Test-Path -Path "$env:USERPROFILE\.config\ghostty")) {
+    New-Item -ItemType Directory -Path "$env:USERPROFILE\.config\ghostty" | Out-Null
+}
+sudo Copy-Item common\ghostty\config "$env:USERPROFILE\.config\ghostty\config" -Force
+
 # starship prompt (replaces powerline-go): config at ~\.config\starship.toml
 if (!(Test-Path -Path "$env:USERPROFILE\.config")) {
     New-Item -ItemType Directory -Path "$env:USERPROFILE\.config" | Out-Null

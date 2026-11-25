@@ -74,6 +74,17 @@ starship_setup() {
     ln -s "$(pwd)/common/.starship.toml" "$HOME/.config/starship.toml"
 }
 
+ghostty_setup() {
+    mkdir -p "$HOME/.config/ghostty"
+    if [ -e "$HOME/.config/ghostty/config" ] || [ -L "$HOME/.config/ghostty/config" ]; then
+        printf "ghostty config: %s exist, skip\n" "$HOME/.config/ghostty/config"
+        return 0
+    fi
+    # macOS ln has no -r: link by absolute path from the repo root (infect
+    # pushd'd here).
+    ln -s "$(pwd)/common/ghostty/config" "$HOME/.config/ghostty/config"
+}
+
 plug_install() {
     if command -v nvim >/dev/null; then
         nvim --headless '+PlugInstall' '+qa' || printf "warn: PlugInstall failed\n"
@@ -113,9 +124,10 @@ infect() {
     zsh_setup
     vim_setup
     nvim_setup
-    starship_setup
-    tmux_setup
     plug_install
+    ghostty_setup
+    tmux_setup
+    starship_setup
     brew_setup
     popd
 }
