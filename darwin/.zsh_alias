@@ -87,6 +87,7 @@ alias typora='open -a "Typora"'
 alias kicad='open -a "KiCad"'
 alias arduino='open -a "Arduino IDE"'
 alias dict='open -a "Eudic"'
+alias herdr-gui='open -a Herdr'
 
 alias get_idf='. $HOME/esp/esp-idf/export.sh'
 
