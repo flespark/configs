@@ -151,7 +151,7 @@ nnoremap <silent> <Leader>/ :BLines<CR>
 
 " NERDTree shortkey
 nnoremap <C-e> :NERDTreeToggle<CR>
-nnoremap <M-h> :tabn<CR>
+nnoremap <M-l> :tabn<CR>
 nnoremap <M-h> :tabp<CR>
 nnoremap <M-j> :tablast<CR>
 nnoremap <M-k> :tabfirst<CR>
