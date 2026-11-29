@@ -3,6 +3,7 @@ python3
 python3-pip
 vim
 emacs
+neovim
 fzf
 fd-find
 xclip

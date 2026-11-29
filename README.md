@@ -21,7 +21,9 @@ common/           cross-platform configs
   .starship.toml  shell prompt (tokyo-night): HH:MM time leads, then
                   ssh/cwd/git/exit/root; plain PS1 fallback without starship
   ghostty/config  terminal font stack: JetBrainsMono Nerd Font Mono +
-                  Sarasa Term SC (CJK) fallback
+                  Sarasa Term SC (CJK) fallback; macos-option-as-alt
+                  maps Option to Alt, so the whole Emacs Meta chord
+                  family (M-b/M-f, M-d, M-. …) works as on Linux/Windows
   .gitconfig .gitignore .gitattributes .git-templates/  shared git setup
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS: zsh configs, brew formula/cask lists, setup.zsh
@@ -45,6 +47,17 @@ windows/          Windows: scoop + WSL setup script, pwsh profile,
   `common/.starship.toml`). Fonts ship per platform: brew casks on
   macOS, the scoop nerd-fonts bucket on Windows, per-user downloads
   under `~/.local/share/fonts` on Linux.
+- **One terminal input contract.** All three platforms export
+  `EDITOR=nvim`, `PAGER=less`, `LESS='-iR'` (`.zshenv` / `.bash_env` /
+  pwsh profile): `-R` keeps ANSI colors, `-i` case-insensitive search,
+  and no `-e`/`-E` so less never auto-quits at end-of-file (Ctrl+D at
+  the bottom just stops; `q` exits). ghostty's macos-option-as-alt
+  maps Option to Alt for every Meta chord, and each consumer binds
+  its own subset (zsh/readline nearly all of them, less and
+  PSReadLine a smaller set — see their key tables). ssh `^C` is
+  interpreted by the remote pty — the session only drops when the
+  remote CLI exits on it, so `.ssh/config` keeps a commented
+  RemoteCommand tmux pattern for the interactive hosts.
 - **Package lists restore a machine.** `darwin/brew.pkglist` +
   `brew.casklist`, `linux/apt.pkglist`, and the scoop list inside
   `windows/windows-setup.ps1` record what to install.

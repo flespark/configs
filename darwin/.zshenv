@@ -3,6 +3,10 @@
 # basic
 export EDITOR=nvim
 export PAGER=less
+# less: -R keeps ANSI colors (git diff etc.), -i case-insensitive search;
+# deliberately no -e/-E so paging to end-of-file never auto-quits —
+# Ctrl+D at the bottom just stops, q exits.
+export LESS='-iR'
 
 # uv
 export PATH="/Users/simon/.local/bin:$PATH"

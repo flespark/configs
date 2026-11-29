@@ -11,3 +11,9 @@
 # and font-sarasa-gothic brew casks; windows via scoop nerd-fonts bucket.
 font-family = JetBrainsMono Nerd Font Mono
 font-family = Sarasa Term SC
+
+# macOS only (a no-op on Linux/Windows, where Alt is already native):
+# send Option as Alt, i.e. ESC-prefixed meta keys. Option+B / Option+F
+# then move by word in zsh/bash/readline exactly like Alt+B / Alt+F on
+# the other two platforms.
+macos-option-as-alt = true

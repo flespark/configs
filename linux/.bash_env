@@ -1,9 +1,12 @@
 #!/bin/bash
 
-export EDITOR=vim
+export EDITOR=nvim
 export PAGER=less
+# less: same contract as darwin/.zshenv and windows/profile.ps1 — -R
+# keeps ANSI colors, -i case-insensitive search, no -e/-E so paging to
+# end-of-file never auto-quits (apt.pkglist ships neovim).
+export LESS='-iR'
 
-export
 # fzf config
 if type -P fzf &>/dev/null;then
 

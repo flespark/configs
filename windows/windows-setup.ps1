@@ -93,6 +93,7 @@ scoop install \
 	v2ray \
 	qv2ray \
 	neovim \
+	less \
 	fd \
 	ripgrep \
 	starship \

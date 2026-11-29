@@ -2,6 +2,13 @@
 # install psreadline first by "Install-Module -Name PSReadLine -AllowClobber -Force"
 Set-PSReadLineOption -EditMode Emacs
 
+# editor/pager unified with darwin/.zshenv and linux/.bash_env: nvim and
+# less everywhere (scoop ships both: neovim + less in windows-setup.ps1).
+# LESS omits -e/-E so less never auto-quits at end-of-file.
+$env:EDITOR = 'nvim'
+$env:PAGER = 'less'
+$env:LESS = '-iR'
+
 # starship prompt; config at ~\.config\starship.toml, linked by
 # windows-setup.ps1. Without starship, PowerShell keeps its default prompt.
 Import-Module posh-git

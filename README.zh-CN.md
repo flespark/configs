@@ -20,7 +20,9 @@ common/           跨平台共享配置
   .starship.toml  shell 提示行（tokyo-night 配色）：HH:MM 时间前置，
                   其后 ssh/目录/git/退出码/root；无 starship 时回退纯色 PS1
   ghostty/config  终端字体栈：JetBrainsMono Nerd Font Mono +
-                  Sarasa Term SC（中文）回退
+                  Sarasa Term SC（中文）回退；macos-option-as-alt
+                  把 Option 映射为 Alt，Emacs Meta 键族（M-b/M-f、
+                  M-d、M-. 等）三端一致
   .gitconfig .gitignore .gitattributes .git-templates/  共享 git 配置
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS：zsh 配置、brew formula/cask 列表、setup.zsh
@@ -43,6 +45,15 @@ windows/          Windows：scoop + WSL 安装脚本、pwsh profile、
   同一份 `~/.config/starship.toml`（软链自 `common/.starship.toml`）。
   字体按平台供给：macOS 走 brew cask，Windows 走 scoop nerd-fonts
   bucket，Linux 按用户下载到 `~/.local/share/fonts`。
+- **三端同一终端输入约定。** `.zshenv` / `.bash_env` / pwsh profile
+  统一导出 `EDITOR=nvim`、`PAGER=less`、`LESS='-iR'`：-R 保留 ANSI
+  颜色，-i 忽略大小写搜索，不带 -e/-E，less 翻到文件尾不会自动退出
+  （Ctrl+D 到底只停不动，q 退出）。ghostty 开启 macos-option-as-alt，
+  Option 被当作 Alt 发送，各程序按自身键位表响应 Meta 键族
+  （zsh/readline 几乎全绑，less 与 PSReadLine 只绑子集）。ssh 的
+  ^C 由远端 pty 解释，
+  仅当远端 CLI 被它退出时才断开会话，`.ssh/config` 内交互主机
+  留有注释的 RemoteCommand tmux 方案。
 - **软件包列表还原整机环境。** `darwin/brew.pkglist` + `brew.casklist`、
   `linux/apt.pkglist`、`windows/windows-setup.ps1` 内置的 scoop 列表
   记录了需要安装的内容。
