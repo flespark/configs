@@ -10,29 +10,29 @@
 [core]
 	quotepath = false
 	editor = vim
-# convert line ending in windows but not linux
+  # convert line ending in windows but not linux
 	autocrlf = false
 	attributesfile = ~/.gitattributes
 	excludesfile = ~/.gitignore
 	symlinks = true
 	pager = delta
 [delta]
-    # basic display
-    navigate = true  # n/N for nagivate
-    light = true
-    line-numbers = true
-    side-by-side = true
+	# basic display
+	navigate = true  # n/N for nagivate
+	light = true
+	line-numbers = true
+	side-by-side = true
 
-    show-crlf = true
+	show-crlf = true
 
-    # file compare
-    file-style = bold yellow ul  # file name style
-    file-decoration-style = none  # file decorate stype
-    hunk-header-style = file line-number syntax  # block header style
+	# file compare
+	file-style = bold yellow ul  # file name style
+	file-decoration-style = none  # file decorate stype
+	hunk-header-style = file line-number syntax  # block header style
 
-    # others
-    zero-style = dim syntax  # unchanged line
-    whitespace-error-style = 22 reverse  # while space indicate
+	# others
+	zero-style = dim syntax  # unchanged line
+	whitespace-error-style = 22 reverse  # while space indicate
 [merge]
 	ff = only
 	tool = kdiff3
@@ -46,7 +46,7 @@
 	tool = delta
 	alogrithm = patience
 [difftool]
-    prompt = false
+	prompt = false
 [push]
 	default = simple
 [alias]
@@ -93,6 +93,7 @@
 	sl = stash list
 	sa = stash apply
 	us = reset HEAD --
+	wt = worktree
 	wta = "!f() { git worktree add -b \"$1\" \"../$1\"; }; f"
 	wtr = "!f() { git worktree remove \"../$1\"; }; f"
 	wtl = "!f() { git worktree list; }; f"
