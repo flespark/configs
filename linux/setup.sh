@@ -16,8 +16,9 @@ bash_setup() {
     # re-entry defence: the repo block merges exactly once and never
     # clobbers local content without asking.
     local sentinel
-    sentinel=$(sed -n '1p' linux/.bashrc)
-    if grep -qF "$sentinel" "$HOME/.bashrc" 2>/dev/null; then
+    # first non-blank line: an empty sentinel would match anything
+    sentinel=$(grep -m1 -v '^[[:space:]]*$' linux/.bashrc)
+    if [ -n "$sentinel" ] && grep -qF "$sentinel" "$HOME/.bashrc" 2>/dev/null; then
         echo "$HOME/.bashrc already carries the repo block, skip."
         return 0
     fi
