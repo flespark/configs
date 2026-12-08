@@ -52,10 +52,16 @@ nvim_setup() {
 
 tmux_setup() {
     if [ -e "$HOME/.tmux.conf" ] || [ -L "$HOME/.tmux.conf" ]; then
-        printf "tmux file: %s exist\n" "$HOME/.tmux.conf"
-        exit 1
+        printf "tmux file: %s exist, skip\n" "$HOME/.tmux.conf"
+    else
+        ln -s "$(pwd)/common/.tmux.conf" "$HOME/.tmux.conf"
     fi
-    ln -s "$(pwd)/common/.tmux.conf" "$HOME/.tmux.conf"
+    mkdir -p "$HOME/.config/tmux"
+    if [ -e "$HOME/.config/tmux/weather.sh" ] || [ -L "$HOME/.config/tmux/weather.sh" ]; then
+        printf "tmux weather script: %s exist, skip\n" "$HOME/.config/tmux/weather.sh"
+    else
+        ln -s "$(pwd)/common/tmux/weather.sh" "$HOME/.config/tmux/weather.sh"
+    fi
     # bootstrap tpm, the tmux plugin manager (prefix + I inside tmux).
     mkdir -p "$HOME/.tmux/plugins"
     if [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then

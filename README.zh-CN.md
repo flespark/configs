@@ -17,6 +17,7 @@ common/           跨平台共享配置
                   resurrect/continuum（.tmux/tmuxp 已评估并放弃：
                   前者与现有键位冲突大，后者解决的问题 resurrect
                   已覆盖）
+  tmux/weather.sh  Open-Meteo 天气模块，通过 ipwho.is 定位并显示 emoji 图标
   .starship.toml  shell 提示行（tokyo-night 配色）：HH:MM 时间前置，
                   其后 ssh/目录/git/退出码/root；无 starship 时回退纯色 PS1
   ghostty/config  终端字体栈：JetBrainsMono Nerd Font Mono +

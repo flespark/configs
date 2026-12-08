@@ -15,6 +15,7 @@ git-delta
 gnupg
 go
 iperf
+jq
 libnghttp3
 libngtcp2
 lsusb

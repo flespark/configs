@@ -5,6 +5,7 @@ vim
 emacs
 neovim
 fzf
+jq
 fd-find
 xclip
 ripgrep

@@ -123,6 +123,8 @@ editorconfig_setup() {
 
 tmux_setup() {
     ln -srfL common/.tmux.conf "$HOME"/
+    mkdir -p "$HOME/.config/tmux"
+    ln -srLf common/tmux/weather.sh "$HOME/.config/tmux/weather.sh"
     # bootstrap tpm, the tmux plugin manager: it installs/serves the
     # plugins declared in .tmux.conf (prefix + I inside tmux).
     mkdir -p "$HOME/.tmux/plugins"
