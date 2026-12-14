@@ -74,7 +74,7 @@
 	gp = log --graph --date=short --format=\"%C(yellow)%h%C(reset) %C(magenta)%cd %C(auto)%d%C(reset) %s  %C(cyan)@%an%C(reset)\"
 	gps = log --graph --all --pretty=format:'%C(yellow)%h%C(reset) -%C(auto)%d%C(reset) %s %C(green)(%ad) %C(bold blue)<%an>%C(reset)' --date=short
 	gr = log --decorate --graph --oneline --all
-	lg = log --graph --oneline --decorate --all
+	lg = log --graph --oneline --decorate --branches --remotes --tags
 	ls = log --decorate --name-status
 	mg = merge
 	mt = mergetool
