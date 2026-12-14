@@ -112,9 +112,11 @@ Plug 'junegunn/fzf.vim'
 Plug 'dracula/vim', { 'as': 'dracula' }
 
 if !exists('g:vscode')
- Plug 'dense-analysis/ale'
+    Plug 'dense-analysis/ale'
 
- let g:ale_use_neovim_diagnostics_api = 1
+    if has('nvim-0.7')
+        let g:ale_use_neovim_diagnostics_api = 1
+    endif
 endif
 
 " editorconfig-vim works on both Vim and Neovim (pure Vimscript).
