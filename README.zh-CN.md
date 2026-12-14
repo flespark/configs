@@ -24,6 +24,9 @@ common/           跨平台共享配置
                   Sarasa Term SC（中文）回退；macos-option-as-alt
                   把 Option 映射为 Alt，Emacs Meta 键族（M-b/M-f、
                   M-d、M-. 等）三端一致
+  .tioconfig      串口控制台 tio：115200 8N1 默认参数与命名 profile；
+                  取代 minicom（tio 能持续重连 /dev/serial/by-id 目标，
+                  日志直接落盘，无需菜单）
   .gitconfig .gitignore .gitattributes .git-templates/  共享 git 配置
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS：zsh 配置、brew formula/cask 列表、setup.zsh

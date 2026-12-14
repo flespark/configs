@@ -91,6 +91,17 @@ ghostty_setup() {
     ln -s "$(pwd)/common/ghostty/config" "$HOME/.config/ghostty/config"
 }
 
+tio_setup() {
+    # ~/.tioconfig is tio's last search path (XDG locations win), but it is
+    # a plain home dotfile, so it links like .tmux.conf instead of needing
+    # ~/.config/tio created.
+    if [ -e "$HOME/.tioconfig" ] || [ -L "$HOME/.tioconfig" ]; then
+        printf "tio config: %s exist, skip\n" "$HOME/.tioconfig"
+        return 0
+    fi
+    ln -s "$(pwd)/common/.tioconfig" "$HOME/.tioconfig"
+}
+
 plug_install() {
     if command -v nvim >/dev/null; then
         nvim --headless '+PlugInstall' '+qa' || printf "warn: PlugInstall failed\n"
@@ -132,6 +143,7 @@ infect() {
     nvim_setup
     plug_install
     ghostty_setup
+    tio_setup
     tmux_setup
     starship_setup
     brew_setup

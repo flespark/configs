@@ -121,6 +121,19 @@ editorconfig_setup() {
     ln -srL common/.editorconfig "$HOME/.editorconfig"
 }
 
+tio_setup() {
+    # ~/.tioconfig is tio's last search path (XDG locations win), but it is
+    # a plain home dotfile, so it links like .tmux.conf instead of needing
+    # ~/.config/tio created.
+    if [ -e "$HOME/.tioconfig" ] || [ -L "$HOME/.tioconfig" ]; then
+        if read_bool "$HOME/.tioconfig exist, overwrite it?"; then
+            ln -srLf common/.tioconfig "$HOME"/
+        fi
+    else
+        ln -srL common/.tioconfig "$HOME"/
+    fi
+}
+
 tmux_setup() {
     ln -srfL common/.tmux.conf "$HOME"/
     mkdir -p "$HOME/.config/tmux"
@@ -266,6 +279,7 @@ infect() {
     fonts_setup
     ghostty_install
     ghostty_setup
+    tio_setup
     starship_setup
     popd
 }

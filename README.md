@@ -25,6 +25,9 @@ common/           cross-platform configs
                   Sarasa Term SC (CJK) fallback; macos-option-as-alt
                   maps Option to Alt, so the whole Emacs Meta chord
                   family (M-b/M-f, M-d, M-. …) works as on Linux/Windows
+  .tioconfig      tio serial console: 115200 8N1 defaults plus named
+                  profiles; replaced minicom (tio keeps reconnecting to
+                  /dev/serial/by-id targets and logs without a menu)
   .gitconfig .gitignore .gitattributes .git-templates/  shared git setup
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS: zsh configs, brew formula/cask lists, setup.zsh

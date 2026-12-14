@@ -1,0 +1,20 @@
+# tio config (cross-platform: tio searches $XDG_CONFIG_HOME/tio/config,
+# then ~/.config/tio/config, then ~/.tioconfig; setup scripts link this
+# file to ~/.tioconfig). Docs: man tio / https://tio.github.io
+#
+# Command-line options always override this file. Named profiles can be
+# added and started by name:
+#   [rpi-debug]
+#   device = /dev/serial/by-id/usb-FTDI_TTL232R-3V3_XXXX-if00-port0
+#   baudrate = 115200
+#   $ tio rpi-debug
+
+[default]
+# 115200 8N1, no flow control: the vintage the UART tooling in this repo
+# (openocd, dfu-util, riscv64-elf-gdb) expects.
+baudrate = 115200
+databits = 8
+parity = none
+stopbits = 1
+# tio's own messages in bright green, so they stand out from device output.
+color = 10
