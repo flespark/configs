@@ -110,7 +110,13 @@ Plug 'junegunn/fzf', { 'dir': '~/fzf', 'do': './install --all' }
 Plug 'junegunn/fzf.vim'
 " dracula colorscheme, guarded at the theme block below plug#end()
 Plug 'dracula/vim', { 'as': 'dracula' }
-Plug 'dense-analysis/ale'
+
+if !exists('g:vscode')
+ Plug 'dense-analysis/ale'
+
+ let g:ale_use_neovim_diagnostics_api = 1
+endif
+
 " editorconfig-vim works on both Vim and Neovim (pure Vimscript).
 Plug 'editorconfig/editorconfig-vim'
 Plug 'tpope/vim-fugitive'
