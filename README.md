@@ -19,7 +19,7 @@ common/           cross-platform configs
                   the existing keybindings, tmuxp solves a non-problem
                   while resurrect already persists sessions)
   tmux/weather.sh  Open-Meteo weather with ipwho.is IP geolocation and emoji icons
-  .starship.toml  shell prompt (tokyo-night): HH:MM time leads, then
+  .starship.toml  shell prompt (dracula): HH:MM time leads, then
                   ssh/cwd/git/exit/root; plain PS1 fallback without starship
   ghostty/config  terminal font stack: JetBrainsMono Nerd Font Mono +
                   Sarasa Term SC (CJK) fallback; macos-option-as-alt
