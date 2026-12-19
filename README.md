@@ -28,6 +28,8 @@ common/           cross-platform configs
   .tioconfig      tio serial console: 115200 8N1 defaults plus named
                   profiles; replaced minicom (tio keeps reconnecting to
                   /dev/serial/by-id targets and logs without a menu)
+  pnpm.pkglist    shared global Node.js CLI packages managed by pnpm
+                  across macOS, Linux, and Windows (replaces npm)
   .gitconfig .gitignore .gitattributes .git-templates/  shared git setup
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS: zsh configs, brew formula/cask lists, setup.zsh
@@ -63,8 +65,10 @@ windows/          Windows: scoop + WSL setup script, pwsh profile,
   remote CLI exits on it, so `.ssh/config` keeps a commented
   RemoteCommand tmux pattern for the interactive hosts.
 - **Package lists restore a machine.** `darwin/brew.pkglist` +
-  `brew.casklist`, `linux/apt.pkglist`, and the scoop list inside
-  `windows/windows-setup.ps1` record what to install.
+  `brew.casklist`, `linux/apt.pkglist`, the scoop list inside
+  `windows/windows-setup.ps1`, and the shared `common/pnpm.pkglist`
+  (global Node.js packages via pnpm, replacing npm) record what to
+  install.
 - **tldr pages** are cloned to `~/source/tldr` by the Linux setup
   (`linux/.tldrrc` points `tldr-py` there).
 

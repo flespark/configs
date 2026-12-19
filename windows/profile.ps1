@@ -9,6 +9,17 @@ $env:EDITOR = 'nvim'
 $env:PAGER = 'less'
 $env:LESS = '-iR'
 
+# pnpm
+if (-not $env:PNPM_HOME) {
+    $env:PNPM_HOME = "$env:LOCALAPPDATA\pnpm"
+}
+$env:PNPM_BIN = "$env:PNPM_HOME\bin"
+foreach ($pnpmDir in @($env:PNPM_BIN, $env:PNPM_HOME)) {
+    if ((Test-Path $pnpmDir) -and (($env:Path -split ';') -notcontains $pnpmDir)) {
+        $env:Path = "$pnpmDir;$env:Path"
+    }
+}
+
 # starship prompt; config at ~\.config\starship.toml, linked by
 # windows-setup.ps1. Without starship, PowerShell keeps its default prompt.
 Import-Module posh-git

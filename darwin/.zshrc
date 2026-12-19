@@ -34,3 +34,16 @@ PROMPT=$'%{\e[0;31m%}%T %{\e[32m%}%1~ %{\e[36m%}>%{\e[00m%}'
 if command -v starship >/dev/null; then
     eval "$(starship init zsh)"
 fi
+
+# pnpm
+export PNPM_HOME="$HOME/Library/pnpm"
+export PNPM_BIN="$PNPM_HOME/bin"
+case ":$PATH:" in
+    *":$PNPM_BIN:"*) ;;
+    *) export PATH="$PNPM_BIN:$PATH" ;;
+esac
+case ":$PATH:" in
+    *":$PNPM_HOME:"*) ;;
+    *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end

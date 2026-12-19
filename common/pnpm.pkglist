@@ -1,0 +1,16 @@
+@anthropic-ai/claude-code
+@ast-grep/cli
+@cnbcool/cnb-cli
+@deepseek-ai/dsh
+@executeautomation/playwright-mcp-server
+@fission-ai/openspec
+@google/gemini-cli
+@musistudio/claude-code-router
+@openai/codex
+@playwright/mcp
+@vscode/vsce
+cxresume
+firecrawl-cli
+flutter-skill
+lv_font_conv
+ui-ux-pro-max-cli

@@ -136,6 +136,30 @@ brew_setup() {
     done < darwin/brew.casklist
 }
 
+pnpm_setup() {
+    export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
+    export PNPM_BIN="${PNPM_BIN:-$PNPM_HOME/bin}"
+    case ":$PATH:" in
+        *":$PNPM_BIN:"*) ;;
+        *) export PATH="$PNPM_BIN:$PATH" ;;
+    esac
+    case ":$PATH:" in
+        *":$PNPM_HOME:"*) ;;
+        *) export PATH="$PNPM_HOME:$PATH" ;;
+    esac
+    if ! command -v pnpm >/dev/null; then
+        curl -fsSL https://get.pnpm.io/install.sh | sh - || {
+            printf "warn: pnpm install failed, skip global packages\n"
+            return 0
+        }
+    fi
+    while IFS= read -r pkg; do
+        [ -n "$pkg" ] && [[ "$pkg" != \#* ]] && {
+            pnpm add -g "$pkg" || printf "warn: pnpm add -g %s failed\n" "$pkg"
+        }
+    done < common/pnpm.pkglist
+}
+
 infect() {
     pushd $(git rev-parse --show-toplevel)
     zsh_setup
@@ -147,5 +171,6 @@ infect() {
     tmux_setup
     starship_setup
     brew_setup
+    pnpm_setup
     popd
 }

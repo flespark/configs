@@ -162,6 +162,26 @@ scoop install --global \
     Cascadia-Code \
     SarasaGothic-ttc
 
+# pnpm (replaces npm for global Node.js CLI packages; list shared in common/pnpm.pkglist)
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+    Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
+}
+if (-not $env:PNPM_HOME) {
+    $env:PNPM_HOME = "$env:LOCALAPPDATA\pnpm"
+}
+$env:PNPM_BIN = "$env:PNPM_HOME\bin"
+foreach ($pnpmDir in @($env:PNPM_BIN, $env:PNPM_HOME)) {
+    if ((Test-Path $pnpmDir) -and (($env:Path -split ';') -notcontains $pnpmDir)) {
+        $env:Path = "$pnpmDir;$env:Path"
+    }
+}
+Get-Content common\pnpm.pkglist | ForEach-Object {
+    $pkg = $_.Trim()
+    if ($pkg -and -not $pkg.StartsWith('#')) {
+        pnpm add -g $pkg
+    }
+}
+
 # setup wsl + arch linux （Version 1903 or higher, with Build 18362 or higher）
 # maybe wsl.exe --install alse works
 # refers to:

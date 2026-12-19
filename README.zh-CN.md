@@ -27,6 +27,7 @@ common/           跨平台共享配置
   .tioconfig      串口控制台 tio：115200 8N1 默认参数与命名 profile；
                   取代 minicom（tio 能持续重连 /dev/serial/by-id 目标，
                   日志直接落盘，无需菜单）
+  pnpm.pkglist    三端共享的 pnpm 全局 Node.js CLI 软件包清单（取代 npm）
   .gitconfig .gitignore .gitattributes .git-templates/  共享 git 配置
   .editorconfig .gdbinit .ideavimrc .ssh/config
 darwin/           macOS：zsh 配置、brew formula/cask 列表、setup.zsh
@@ -59,8 +60,9 @@ windows/          Windows：scoop + WSL 安装脚本、pwsh profile、
   仅当远端 CLI 被它退出时才断开会话，`.ssh/config` 内交互主机
   留有注释的 RemoteCommand tmux 方案。
 - **软件包列表还原整机环境。** `darwin/brew.pkglist` + `brew.casklist`、
-  `linux/apt.pkglist`、`windows/windows-setup.ps1` 内置的 scoop 列表
-  记录了需要安装的内容。
+  `linux/apt.pkglist`、`windows/windows-setup.ps1` 内置的 scoop 列表，
+  以及三端共享的 `common/pnpm.pkglist`（以 pnpm 取代 npm 管理全局
+  Node.js 包）共同记录了需要安装的内容。
 - **tldr 页面**由 Linux setup 克隆到 `~/source/tldr`
   （`linux/.tldrrc` 把 `tldr-py` 指向该目录）。
 

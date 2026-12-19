@@ -266,6 +266,30 @@ command_install() {
     esac
 }
 
+pnpm_setup() {
+    export PNPM_HOME="${PNPM_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/pnpm}"
+    export PNPM_BIN="${PNPM_BIN:-$PNPM_HOME/bin}"
+    case ":$PATH:" in
+        *":$PNPM_BIN:"*) ;;
+        *) export PATH="$PNPM_BIN:$PATH" ;;
+    esac
+    case ":$PATH:" in
+        *":$PNPM_HOME:"*) ;;
+        *) export PATH="$PNPM_HOME:$PATH" ;;
+    esac
+    if ! type -P pnpm >/dev/null; then
+        curl -fsSL https://get.pnpm.io/install.sh | sh - || {
+            echo "warn: pnpm install failed; skipping global packages"
+            return 0
+        }
+    fi
+    while IFS= read -r pkg; do
+        [ -n "$pkg" ] && [[ "$pkg" != \#* ]] && {
+            pnpm add -g "$pkg" || echo "warn: pnpm add -g $pkg failed"
+        }
+    done < common/pnpm.pkglist
+}
+
 infect() {
     pushd "$(git rev-parse --show-toplevel)"
     command_install
@@ -281,6 +305,7 @@ infect() {
     ghostty_setup
     tio_setup
     starship_setup
+    pnpm_setup
     popd
 }
 
