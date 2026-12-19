@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      check_pkglists:
+        description: Verify package lists against registries
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install zsh if missing
+        run: |
+          if ! command -v zsh >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y zsh
+          fi
+
+      - name: Bash syntax check
+        run: bash -n linux/setup.sh linux/.bash_env linux/.bashrc linux/.bash_alias tests/verify-linux.sh tests/verify-pkglists.sh
+
+      - name: Zsh syntax check
+        run: zsh -n darwin/setup.zsh darwin/.zshrc darwin/.zshenv darwin/.zsh_alias tests/verify-darwin.zsh
+
+      - name: ShellCheck
+        run: shellcheck -S warning linux/setup.sh linux/.bash_env tests/verify-linux.sh tests/verify-pkglists.sh
+
+      - name: Pkglist formatting check
+        run: bash tests/verify-pkglists.sh
+
+      - name: Verify pnpm packages
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.check_pkglists }}
+        run: bash tests/verify-pkglists.sh --check-pnpm
+
+  darwin:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify darwin setup
+        run: zsh tests/verify-darwin.zsh
+
+      - name: Verify brew formulae and casks
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.check_pkglists }}
+        run: bash tests/verify-pkglists.sh --check-brew
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install neovim and tmux
+        run: sudo apt-get update && sudo apt-get install -y neovim tmux
+
+      - name: Verify linux setup
+        run: bash tests/verify-linux.sh
+
+      - name: Verify apt packages
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.check_pkglists }}
+        run: bash tests/verify-pkglists.sh --check-apt
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify windows setup
+        run: pwsh -NoProfile -File tests/verify-windows.ps1
