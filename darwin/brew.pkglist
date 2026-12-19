@@ -1,6 +1,7 @@
 autocorrect
 broot
 ccache
+clang-format
 cmake
 cocoapods
 dfu-util
@@ -11,9 +12,11 @@ ffmpeg
 frpc
 gdb
 gh
+git
 git-delta
 gnupg
 go
+htop
 iperf
 jq
 libnghttp3
@@ -40,7 +43,9 @@ riscv64-elf-gcc
 riscv64-elf-gdb
 sevenzip
 shellcheck
+smartmontools
 starship
+tailscale
 texinfo
 tio
 tmux
