@@ -2,7 +2,7 @@
 # correct the spell error in cd command
 shopt -s cdspell
 set -o ignoreeof
-stty -ixon
+[ -t 0 ] && stty -ixon
 export IGNOREEOF=3
 
 PS1='\[\033[0;31m\]\A \[\033[32m\]\W \[\033[36m\]>\[\033[00m\]'
@@ -25,7 +25,7 @@ fi
 
 if type -P fzf &>/dev/null;then
     # TODO add extra check
-    source ~/.keybind/fzf.sh
+    [ -f ~/.keybind/fzf.sh ] && source ~/.keybind/fzf.sh
     if fd -V &>/dev/null;then
         # Use fd (https://github.com/sharkdp/fd) instead of the default find
         # command for listing path candidates.

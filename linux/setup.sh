@@ -7,7 +7,12 @@ read_bool() {
         echo "internal error: bad usage of ${FUNCNAME[0]}" >&2
         return 1
     fi
-    read -r -p "$1 [Y/n] >"
+    if [[ "${noninteractive:-${CONFIGS_NONINTERACTIVE:-0}}" == 1 ]]; then
+        return 1
+    fi
+    if ! read -r -p "$1 [Y/n] >"; then
+        return 1
+    fi
     [[ "$REPLY" =~ [Yy] ]]
 }
 
@@ -22,9 +27,14 @@ bash_setup() {
         echo "$HOME/.bashrc already carries the repo block, skip."
         return 0
     fi
+    local bash_file dst
     if [ ! -f "$HOME/.bashrc" ]; then
-        cat /etc/skel/.bashrc linux/.bashrc > "$HOME/.bashrc"
-    elif cmp -s /etc/skel/.bashrc "$HOME/.bashrc"; then
+        if [ -f /etc/skel/.bashrc ]; then
+            cat /etc/skel/.bashrc linux/.bashrc > "$HOME/.bashrc"
+        else
+            cat linux/.bashrc > "$HOME/.bashrc"
+        fi
+    elif [ -f /etc/skel/.bashrc ] && cmp -s /etc/skel/.bashrc "$HOME/.bashrc"; then
         # pristine skeleton: append the repo block
         cat linux/.bashrc >> "$HOME/.bashrc"
     elif read_bool "$HOME/.bashrc has local content, append the repo block?"; then
@@ -35,22 +45,23 @@ bash_setup() {
         return 0
     fi
     for bash_file in linux/.inputrc linux/.bash_*; do
-        if [ -f "$HOME/$bash_file" ]; then
-            printf "bash_file: %s exist\n" "$bash_file"
-            exit 1
+        dst="$HOME/$(basename "$bash_file")"
+        if [ -e "$dst" ] || [ -L "$dst" ]; then
+            printf "bash_file: %s exist, skip\n" "$dst"
         else
             ln -srL "$bash_file" "$HOME/"
         fi
     done
-    # shellcheck disable=SC1090
-    . ~/.bashrc
 }
 
 vim_setup() {
-    local features
-    echo > common/.vim/.viminfo
-    features=$(vim --version | sed -n -e '/+job/p' -e '/+channel/p' -e '/+timers/p' | wc -l)
-    if ((features == 3)); then
+    local features=0
+    if type -P vim >/dev/null; then
+        features=$(vim --version | sed -n -e '/+job/p' -e '/+channel/p' -e '/+timers/p' | wc -l | tr -d '[:space:]')
+    fi
+    # .nvimrc reuses the vim config: link it when either vim has the LSP
+    # features or nvim is available.
+    if ((features == 3)) || type -P nvim >/dev/null; then
         if [ -e "$HOME/.vimrc" ] || [ -L "$HOME/.vimrc" ]; then
             if read_bool "$HOME/.vimrc exist, overwrite it?"; then
                 ln -srLf common/.vimrc "$HOME/"
@@ -66,9 +77,8 @@ vim_setup() {
             ln -srL common/.vim "$HOME/"
         fi
     else
-        echo -e "Vim version must above 8.0 with features +job +timer +channel for LSP support
-        \rplease manually upgrade first!"
-        return 1
+        echo "warn: Vim must be >= 8.0 with +job +channel +timers, or nvim must be installed; skipping vim config"
+        return 0
     fi
 }
 
@@ -94,21 +104,33 @@ git_setup() {
         echo "git not installed"
         return 1
     fi
-    local git_user, git_mail
-    if [ -f "$HOME/.gitconfig" ]; then
+    local git_user git_mail git_dir dst
+    if [ -e "$HOME/.gitconfig" ] || [ -L "$HOME/.gitconfig" ]; then
         if read_bool "$HOME/.gitconfig exist, overwrite it?"; then
-            git_user=$(git config user.name)
-            git_mail=$(git config user.mail)
-            for git_dir in .gitconfig  .git_*; do
+            git_user=$(git config user.name || true)
+            git_mail=$(git config user.email || true)
+            for git_dir in common/.gitconfig common/.gitignore common/.gitattributes common/.git-templates; do
+                [ -e "$git_dir" ] || continue
                 ln -srfL "$git_dir" "$HOME"/
             done
-            git config -g user.name "$git_user" >/dev/null
-            git config -g user.mail "$git_mail" >/dev/null
+            if [ -n "$git_user" ]; then
+                git config --global user.name "$git_user" >/dev/null
+            fi
+            if [ -n "$git_mail" ]; then
+                git config --global user.email "$git_mail" >/dev/null
+            fi
         else
-            return 1
+            echo "$HOME/.gitconfig exists, skip"
+            return 0
         fi
     else
-        for git_dir in common/.gitconfig  common/.gitignore common/.git_*; do
+        for git_dir in common/.gitconfig common/.gitignore common/.gitattributes common/.git-templates; do
+            [ -e "$git_dir" ] || continue
+            dst="$HOME/$(basename "$git_dir")"
+            if [ -e "$dst" ] || [ -L "$dst" ]; then
+                printf "git file: %s exist, skip\n" "$dst"
+                continue
+            fi
             ln -srL "$git_dir" "$HOME"/
         done
     fi
@@ -118,7 +140,15 @@ editorconfig_setup() {
     # link like the other managed configs: repo updates reach home instantly,
     # and the lookup walks up from ~/Project/configs to ~/.editorconfig, so
     # the rules also govern this repo's own files outside common/.
-    ln -srL common/.editorconfig "$HOME/.editorconfig"
+    if [ -e "$HOME/.editorconfig" ] || [ -L "$HOME/.editorconfig" ]; then
+        if read_bool "$HOME/.editorconfig exist, overwrite it?"; then
+            ln -srLf common/.editorconfig "$HOME/.editorconfig"
+        else
+            echo "$HOME/.editorconfig exists, skip"
+        fi
+    else
+        ln -srL common/.editorconfig "$HOME/.editorconfig"
+    fi
 }
 
 tio_setup() {
@@ -135,13 +165,16 @@ tio_setup() {
 }
 
 tmux_setup() {
+    local skip_plugins="${1:-${CONFIGS_SKIP_PLUGINS:-0}}"
     ln -srfL common/.tmux.conf "$HOME"/
     mkdir -p "$HOME/.config/tmux"
     ln -srLf common/tmux/weather.sh "$HOME/.config/tmux/weather.sh"
     # bootstrap tpm, the tmux plugin manager: it installs/serves the
     # plugins declared in .tmux.conf (prefix + I inside tmux).
     mkdir -p "$HOME/.tmux/plugins"
-    if [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
+    if [[ "$skip_plugins" == 1 ]]; then
+        echo "tmux plugins: skipped"
+    elif [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
         git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
     fi
 }
@@ -240,27 +273,32 @@ plug_install() {
     fi
 }
 
+run_root() {
+    if [ "$(id -u)" -ne 0 ] && type -P sudo >/dev/null; then
+        sudo "$@"
+    else
+        "$@"
+    fi
+}
+
 command_install() {
     local distro
     distro=$(sed -n 's/^ID=\([a-z]\+\)/\1/p' /etc/os-release)
     # FIXME: pacman use different pkg name
-    pkg=linux/apt.pkglist
-
-
     case $distro in
         debian|ubuntu)
-            apt-get update
+            run_root apt-get update
             while read -r pkg; do
-                apt install -y "$pkg"
+                [ -n "$pkg" ] && run_root apt install -y "$pkg"
             done < linux/apt.pkglist
             # starship is not packaged for apt; use the official installer
-            curl -fsSL https://starship.rs/install.sh | sh -s -- -y
+            curl -fsSL https://starship.rs/install.sh | run_root sh -s -- -y
             ;;
         arch)
-            pacman -Syu
-            pacman --noconfirm -S starship
+            run_root pacman -Syu
+            run_root pacman --noconfirm -S starship
             while read -r pkg; do
-                pacman --noconfirm -S "$pkg"
+                [ -n "$pkg" ] && run_root pacman --noconfirm -S "$pkg"
             done < pacman.pkglist
             ;;
     esac
@@ -291,22 +329,48 @@ pnpm_setup() {
 }
 
 infect() {
-    pushd "$(git rev-parse --show-toplevel)"
-    command_install
+    local skip_pkgs="${CONFIGS_SKIP_PKGS:-0}"
+    local skip_plugins="${CONFIGS_SKIP_PLUGINS:-0}"
+    local noninteractive="${CONFIGS_NONINTERACTIVE:-0}"
+    while (($# > 0)); do
+        case "$1" in
+            --skip-pkgs) skip_pkgs=1 ;;
+            --skip-plugins) skip_plugins=1 ;;
+            --non-interactive) noninteractive=1 ;;
+            *) echo "unknown option: $1" >&2 ;;
+        esac
+        shift
+    done
+
+    pushd "$(git rev-parse --show-toplevel)" >/dev/null
+    if [[ "$skip_pkgs" != 1 ]]; then
+        command_install
+    fi
     bash_setup
-    tmux_setup
-    tldr_setup
+    tmux_setup "$skip_plugins"
+    if [[ "$skip_plugins" != 1 ]]; then
+        tldr_setup
+    fi
     git_setup
     vim_setup
     nvim_setup
-    plug_install
-    fonts_setup
-    ghostty_install
+    if [[ "$skip_plugins" != 1 ]]; then
+        plug_install
+    fi
+    if [[ "$skip_pkgs" != 1 ]]; then
+        fonts_setup
+        ghostty_install
+    fi
     ghostty_setup
     tio_setup
     starship_setup
-    pnpm_setup
-    popd
+    editorconfig_setup
+    if [[ "$skip_pkgs" != 1 ]]; then
+        pnpm_setup
+    fi
+    popd >/dev/null
 }
 
-infect
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    infect "$@"
+fi
