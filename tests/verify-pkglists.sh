@@ -101,11 +101,12 @@ check_pnpm() {
         fail "npm is not installed; cannot run --check-pnpm"
         return 0
     fi
-    local pkg missing=0
+    local pkg err missing=0
     while IFS= read -r pkg; do
         [ -n "$pkg" ] || continue
-        if ! npm view "$pkg" name >/dev/null 2>&1; then
+        if ! err=$(npm view "$pkg" name 2>&1); then
             fail "missing npm package: $pkg"
+            printf '%s\n' "$err" | sed 's/^/    /' >&2
             missing=$((missing + 1))
         fi
     done < common/pnpm.pkglist
@@ -122,7 +123,9 @@ check_brew() {
         return 0
     fi
     export HOMEBREW_NO_AUTO_UPDATE=1
-    local pkg cask tap installed_taps missing=0
+    brew --version
+    local pkg cask tap installed_taps err missing=0
+    local -a formulae=() casks=()
     if ! installed_taps=$(brew tap 2>/dev/null); then
         fail "brew tap failed"
         return 0
@@ -131,6 +134,7 @@ check_brew() {
     # Ensure custom taps referenced by formulas such as wader/tap/fq are tapped.
     while IFS= read -r pkg; do
         [ -n "$pkg" ] || continue
+        formulae+=("$pkg")
         case "$pkg" in
             */*/*)
                 tap=${pkg%/*}
@@ -145,21 +149,30 @@ check_brew() {
         esac
     done < darwin/brew.pkglist
 
-    while IFS= read -r pkg; do
-        [ -n "$pkg" ] || continue
-        if ! brew info --formula "$pkg" >/dev/null 2>&1; then
-            fail "missing brew formula: $pkg"
-            missing=$((missing + 1))
-        fi
-    done < darwin/brew.pkglist
-
     while IFS= read -r cask; do
         [ -n "$cask" ] || continue
-        if ! brew info --cask "$cask" >/dev/null 2>&1; then
-            fail "missing brew cask: $cask"
-            missing=$((missing + 1))
-        fi
+        casks+=("$cask")
     done < darwin/brew.casklist
+
+    if [ "${#formulae[@]}" -gt 0 ] && ! brew info --formula "${formulae[@]}" >/dev/null 2>&1; then
+        for pkg in "${formulae[@]}"; do
+            if ! err=$(brew info --formula "$pkg" 2>&1); then
+                fail "missing brew formula: $pkg"
+                printf '%s\n' "$err" | sed 's/^/    /' >&2
+                missing=$((missing + 1))
+            fi
+        done
+    fi
+
+    if [ "${#casks[@]}" -gt 0 ] && ! brew info --cask "${casks[@]}" >/dev/null 2>&1; then
+        for cask in "${casks[@]}"; do
+            if ! err=$(brew info --cask "$cask" 2>&1); then
+                fail "missing brew cask: $cask"
+                printf '%s\n' "$err" | sed 's/^/    /' >&2
+                missing=$((missing + 1))
+            fi
+        done
+    fi
 
     if [ "$missing" -gt 0 ]; then
         echo "brew: $missing formula(s)/cask(s) missing or unavailable" >&2
@@ -173,11 +186,12 @@ check_apt() {
         fail "apt-cache is not available; cannot run --check-apt"
         return 0
     fi
-    local pkg missing=0
+    local pkg err missing=0
     while IFS= read -r pkg; do
         [ -n "$pkg" ] || continue
-        if ! apt-cache show "$pkg" >/dev/null 2>&1; then
+        if ! err=$(apt-cache show "$pkg" 2>&1); then
             fail "missing apt package: $pkg"
+            printf '%s\n' "$err" | sed 's/^/    /' >&2
             missing=$((missing + 1))
         fi
     done < linux/apt.pkglist

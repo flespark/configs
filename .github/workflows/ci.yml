@@ -23,7 +23,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install zsh if missing
         run: |
@@ -50,7 +50,7 @@ jobs:
   darwin:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify darwin setup
         run: zsh tests/verify-darwin.zsh
@@ -62,7 +62,7 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install neovim and tmux
         run: sudo apt-get update && sudo apt-get install -y neovim tmux
@@ -80,7 +80,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify windows setup
         run: pwsh -NoProfile -File tests/verify-windows.ps1
