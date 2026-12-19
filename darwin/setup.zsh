@@ -137,7 +137,14 @@ brew_setup() {
     fi
     # restore the tracked tool/app lists (formulae leaves + casks)
     while read -r pkg; do
-        [ -n "$pkg" ] && brew install "$pkg"
+        [ -n "$pkg" ] || continue
+        case "$pkg" in
+            */*/*)
+                brew tap "${pkg%/*}"
+                brew trust --formula "$pkg" 2>/dev/null || true
+                ;;
+        esac
+        brew install "$pkg"
     done < darwin/brew.pkglist
     while read -r cask; do
         [ -n "$cask" ] && brew install --cask "$cask"

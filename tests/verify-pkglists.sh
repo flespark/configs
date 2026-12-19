@@ -145,6 +145,8 @@ check_brew() {
                         fail "brew tap failed: $tap (required by $pkg)"
                     fi
                 fi
+                # Homebrew 7+ refuses untrusted third-party tap formulae until trusted.
+                brew trust --formula "$pkg" >/dev/null 2>&1 || true
                 ;;
         esac
     done < darwin/brew.pkglist
