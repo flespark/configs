@@ -34,6 +34,12 @@ darwin/           macOS：zsh 配置、brew formula/cask 列表、setup.zsh
 linux/            Linux：bash 配置、apt 镜像源、软件包列表、setup.sh
 windows/          Windows：scoop + WSL 安装脚本、pwsh profile、
                   Windows Terminal 配置
+.github/workflows/ci.yml  macOS/Linux/Windows 三端 GitHub Actions CI（lint + 验证）
+tests/            本地验证脚本：
+  verify-darwin.zsh  macOS setup + 幂等 + 交互 shell 冒烟
+  verify-linux.sh    Linux setup + 幂等 + 交互 shell 冒烟
+  verify-windows.ps1 Windows setup + profile 冒烟（pwsh）
+  verify-pkglists.sh 软件包列表格式 + --check-brew/--check-pnpm/--check-apt
 ```
 
 ## 工作方式
@@ -94,7 +100,34 @@ setup 会跳过或询问已存在的链接，不会静默覆盖。
 - Linux 的字体和 ghostty 来自上游 release 与社区包（发行版仓库缺失
   时的补充）；下载源不可达时脚本打印警告并继续。
 
+### 验证与 CI
+
+`.github/workflows/ci.yml` 跑 `lint`（bash/zsh 语法、ShellCheck、软件包
+列表格式与 npm 检查）以及 `darwin`、`linux`、`windows` 三端 setup 验证
+任务；手动触发时可经 `check_pkglists` 输入跳过软件源检查。
+
+setup 脚本支持便于测试的开关与对应环境变量，用于离线或无头运行：
+
+- macOS：`darwin/setup.zsh [--skip-pkgs] [--skip-plugins]`
+  （`CONFIGS_SKIP_PKGS=1`、`CONFIGS_SKIP_PLUGINS=1`）
+- Linux：`linux/setup.sh [--non-interactive] [--skip-pkgs] [--skip-plugins]`
+  （`CONFIGS_NONINTERACTIVE=1`、`CONFIGS_SKIP_PKGS=1`、
+  `CONFIGS_SKIP_PLUGINS=1`）
+- Windows：`windows/windows-setup.ps1 [-SkipPackages] [-SkipPlugins] [-SkipWsl]`
+
+本地验证脚本：
+
+```bash
+zsh tests/verify-darwin.zsh
+bash tests/verify-linux.sh
+pwsh -NoProfile -File tests/verify-windows.ps1
+bash tests/verify-pkglists.sh
+```
+
+`tests/verify-pkglists.sh` 支持 `--check-brew`、`--check-pnpm`、
+`--check-apt`，分别对 brew、npm、apt 软件源做校验。
+
 ## TODO
 
-- [ ] pwsh 安装流程打磨；setup 脚本端到端测试
+- [x] pwsh 安装流程打磨；setup 脚本端到端测试
 - [ ] WSL 支持（WSL 段落内补 tpm/tldr 引导）

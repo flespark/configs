@@ -36,6 +36,12 @@ darwin/           macOS: zsh configs, brew formula/cask lists, setup.zsh
 linux/            Linux: bash configs, apt mirrors, pkg lists, setup.sh
 windows/          Windows: scoop + WSL setup script, pwsh profile,
                   Windows Terminal settings
+.github/workflows/ci.yml  GitHub Actions CI for macOS/Linux/Windows (lint + verify)
+tests/            local verification scripts:
+  verify-darwin.zsh  macOS setup + idempotency + interactive shell smoke
+  verify-linux.sh    Linux setup + idempotency + interactive shell smoke
+  verify-windows.ps1 Windows setup + profile smoke (pwsh)
+  verify-pkglists.sh pkglist format + --check-brew/--check-pnpm/--check-apt
 ```
 
 ## How it works
@@ -104,9 +110,38 @@ Notes:
   packages where distros lack them; the setup scripts print a warning
   and continue when a source is unreachable.
 
+### Verification and CI
+
+`.github/workflows/ci.yml` runs `lint` (bash/zsh syntax, ShellCheck,
+pkglist formatting and npm checks), plus `darwin`, `linux`, and
+`windows` setup verification jobs; manual runs can skip registry checks
+via the `check_pkglists` input.
+
+Setup scripts accept test-friendly flags and matching environment vars
+for offline or headless runs:
+
+- macOS: `darwin/setup.zsh [--skip-pkgs] [--skip-plugins]`
+  (`CONFIGS_SKIP_PKGS=1`, `CONFIGS_SKIP_PLUGINS=1`)
+- Linux: `linux/setup.sh [--non-interactive] [--skip-pkgs] [--skip-plugins]`
+  (`CONFIGS_NONINTERACTIVE=1`, `CONFIGS_SKIP_PKGS=1`,
+  `CONFIGS_SKIP_PLUGINS=1`)
+- Windows: `windows/windows-setup.ps1 [-SkipPackages] [-SkipPlugins] [-SkipWsl]`
+
+Run the local verification scripts:
+
+```bash
+zsh tests/verify-darwin.zsh
+bash tests/verify-linux.sh
+pwsh -NoProfile -File tests/verify-windows.ps1
+bash tests/verify-pkglists.sh
+```
+
+`tests/verify-pkglists.sh` accepts `--check-brew`, `--check-pnpm`, and
+`--check-apt` to validate package lists against the registries.
+
 <!-- 中文文档: README.zh-CN.md -->
 
 ## TODO
 
-- [ ] pwsh setup polish; setup script end-to-end tests
+- [x] pwsh setup polish; setup script end-to-end tests
 - [ ] WSL support (tpm/tldr bootstrap inside the WSL section)
