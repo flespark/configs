@@ -67,7 +67,7 @@ else
 	alias gf='grep -inrIF ./ -e'
 fi
 
-if type -p delta $>/dev/null; then
+if type -p delta &>/dev/null; then
 	alias de='delta'
 	alias di='delta --line-numbers'
 	alias ds='delta --line-numbers --side-by-side'

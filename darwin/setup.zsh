@@ -1,6 +1,7 @@
 #!/bin/zsh
 
 zsh_setup() {
+    mkdir -p "$HOME"
     # macOS ln has no -r: link by absolute path from the repo root (infect
     # pushd'd here). Existing files are skipped, not fatal.
     # .zshrc/.zshenv have no underscore: the glob alone never matched them.
@@ -15,23 +16,27 @@ zsh_setup() {
 }
 
 vim_setup() {
-    local features
-    features=$(vim --version | sed -n -e '/+job/p' -e '/+channel/p' -e '/+timers/p' | wc -l)
-    if ((features == 3)); then
+    local vim_file dst
+    local features=0
+    if command -v vim >/dev/null; then
+        features=$(vim --version | sed -n -e '/+job/p' -e '/+channel/p' -e '/+timers/p' | wc -l | tr -d '[:space:]')
+    fi
+    # .nvimrc sources ~/.vimrc and uses ~/.vim, so link them when either vim
+    # has the LSP features or nvim is available.
+    if ((features == 3)) || command -v nvim >/dev/null; then
         for vim_file in .vimrc .vim; do
-            if [ -e "$HOME/$vim_file" ] || [ -L "$HOME/$vim_file" ]; then
-                printf "vim file: %s exist\n" "$HOME/$vim_file"
-                exit 1
+            dst="$HOME/$vim_file"
+            if [ -e "$dst" ] || [ -L "$dst" ]; then
+                printf "vim file: %s exist, skip\n" "$dst"
+                continue
             fi
+            # macOS ln has no -r: link by absolute path from the repo root
+            # (infect pushd'd here).
+            ln -s "$(pwd)/common/$vim_file" "$dst"
         done
-        # macOS ln has no -r: link by absolute path from the repo root (infect
-        # pushd'd here).
-        ln -s "$(pwd)/common/.vimrc" "$HOME/.vimrc"
-        ln -s "$(pwd)/common/.vim" "$HOME/.vim"
     else
-        printf "Vim version must above 8.0 with features +job +timer +channel for LSP support\n"
-        printf "macOS bundled vim lacks these; 'brew install vim' first, then re-run.\n"
-        return 1
+        printf "warn: Vim must be >= 8.0 with +job +channel +timers, or nvim must be installed; skipping vim links\n"
+        return 0
     fi
 }
 
@@ -44,13 +49,14 @@ nvim_setup() {
     # and sources ~/.vimrc.
     mkdir -p "$HOME/.config/nvim"
     if [ -e "$HOME/.config/nvim/init.vim" ] || [ -L "$HOME/.config/nvim/init.vim" ]; then
-        printf "nvim init: %s exist\n" "$HOME/.config/nvim/init.vim"
-        exit 1
+        printf "nvim init: %s exist, skip\n" "$HOME/.config/nvim/init.vim"
+        return 0
     fi
     ln -s "$(pwd)/common/.nvimrc" "$HOME/.config/nvim/init.vim"
 }
 
 tmux_setup() {
+    local skip_plugins="${1:-${CONFIGS_SKIP_PLUGINS:-0}}"
     if [ -e "$HOME/.tmux.conf" ] || [ -L "$HOME/.tmux.conf" ]; then
         printf "tmux file: %s exist, skip\n" "$HOME/.tmux.conf"
     else
@@ -64,7 +70,9 @@ tmux_setup() {
     fi
     # bootstrap tpm, the tmux plugin manager (prefix + I inside tmux).
     mkdir -p "$HOME/.tmux/plugins"
-    if [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
+    if [[ "$skip_plugins" == 1 ]]; then
+        printf "tmux plugins: skipped\n"
+    elif [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
         git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
     fi
 }
@@ -161,16 +169,40 @@ pnpm_setup() {
 }
 
 infect() {
-    pushd $(git rev-parse --show-toplevel)
+    local skip_pkgs="${CONFIGS_SKIP_PKGS:-0}"
+    local skip_plugins="${CONFIGS_SKIP_PLUGINS:-0}"
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --skip-pkgs) skip_pkgs=1 ;;
+            --skip-plugins) skip_plugins=1 ;;
+            *) printf "unknown option: %s\n" "$arg" >&2 ;;
+        esac
+    done
+
+    pushd "$(git rev-parse --show-toplevel)" >/dev/null
     zsh_setup
     vim_setup
     nvim_setup
-    plug_install
+    editorconfig_setup
+    if [[ "$skip_plugins" == 1 ]]; then
+        printf "plugins: skipped\n"
+    else
+        plug_install
+    fi
     ghostty_setup
     tio_setup
-    tmux_setup
+    tmux_setup "$skip_plugins"
     starship_setup
-    brew_setup
-    pnpm_setup
-    popd
+    if [[ "$skip_pkgs" == 1 ]]; then
+        printf "pkgs: skipped\n"
+    else
+        brew_setup
+        pnpm_setup
+    fi
+    popd >/dev/null
 }
+
+if [[ "${ZSH_EVAL_CONTEXT:-}" != *:file ]]; then
+    infect "$@"
+fi

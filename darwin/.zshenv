@@ -1,4 +1,4 @@
-. "$HOME/.cargo/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 # basic
 export EDITOR=nvim
@@ -9,13 +9,13 @@ export PAGER=less
 export LESS='-iR'
 
 # uv
-export PATH="/Users/simon/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # cache
 export PATH="/opt/homebrew/opt/ccache/libexec:${PATH}"
 
 # flutter
-export PATH="/Users/simon/flutter/bin:${PATH}"
+export PATH="$HOME/flutter/bin:${PATH}"
 
 # texinfo
 export PATH="/opt/homebrew/opt/texinfo/bin:${PATH}"
@@ -32,9 +32,11 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 # run brew cleanup automatically after install/upgrade (and periodically)
 export HOMEBREW_INSTALL_CLEANUP=1
 
-# jave sdk
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-export PATH=$JAVA_HOME/bin:$PATH
+# java sdk
+if /usr/libexec/java_home -v 17 >/dev/null 2>&1; then
+    export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+    export PATH=$JAVA_HOME/bin:$PATH
+fi
 
 # android sdk
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools

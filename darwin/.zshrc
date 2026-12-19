@@ -3,15 +3,17 @@ SAVEHIST=5000
 
 setopt IGNORE_EOF
 
-source ~/.zsh_alias
+[ -f ~/.zsh_alias ] && source ~/.zsh_alias
 
 # environment token save in single file
-source ~/.secret.env
+[ -f ~/.secret.env ] && source ~/.secret.env
 
 # mask proxy under tun mode
 # toggle_proxy on
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
-fpath=(/Users/simon/.docker/completions $fpath)
+if [ -d "$HOME/.docker/completions" ]; then
+    fpath=("$HOME/.docker/completions" $fpath)
+fi
 autoload -Uz compinit
 compinit
 # End of Docker CLI completions
@@ -21,7 +23,7 @@ bindkey -e
 
 
 # Added by Antigravity CLI installer
-export PATH="/Users/simon/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
